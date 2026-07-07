@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { KERNELS, KERNEL_LIST, blocksFor, kernelAI, kernelRooflinePoints } from '../kernels';
 
 describe('kernel registry', () => {
-  it('registers exactly the five v1 kernels with unique ids', () => {
+  it('registers exactly the seven kernels with unique ids', () => {
     expect(KERNEL_LIST.map((k) => k.id).sort()).toEqual(
       ['attention', 'conv2d', 'elementwise', 'gemm', 'reduction', 'spmv', 'stencil'],
     );
