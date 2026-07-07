@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ridgePoint, achievableThroughput, bottleneck, WORKLOAD_POINTS } from '../lib/roofline';
+import { ridgePoint, achievableThroughput, bottleneck } from '../lib/roofline';
 
 describe('roofline', () => {
   it('ridge point = compute ceiling / bandwidth', () => {
@@ -18,10 +18,6 @@ describe('roofline', () => {
 
   it('achievableThroughput is compute-bound above the ridge', () => {
     expect(achievableThroughput(1000, 67000, 3350)).toBe(67000);
-  });
-
-  it('exposes named workload points', () => {
-    expect(WORKLOAD_POINTS.map((w) => w.label)).toContain('2D Stencil');
   });
 
   it('returns memory when arithmetic intensity is below the ridge point', () => {

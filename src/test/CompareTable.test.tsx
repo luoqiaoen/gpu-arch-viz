@@ -53,7 +53,7 @@ describe('CompareTable', () => {
     useAppStore.setState({ selectedCards: ['l20', 'mi210', null], workload: 'fp64-sim', customPrices: {} });
     render(<CompareTable />);
     expect(screen.getByText('Bottleneck')).toBeInTheDocument();
-    // fp64-sim has arithmeticIntensity=2, both cards are memory-bound at AI=2
+    // fp64-sim AI ≈ 0.625 (2D FP64 stencil, tiled) — both cards are memory-bound
     const cells = screen.getAllByText(/Mem BW/);
     expect(cells.length).toBeGreaterThanOrEqual(1);
   });

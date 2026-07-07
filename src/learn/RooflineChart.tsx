@@ -1,6 +1,7 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot } from 'recharts';
 import { GPU_MAP, type GpuSpec } from '../data/gpus';
-import { achievableThroughput, WORKLOAD_POINTS } from '../lib/roofline';
+import { achievableThroughput } from '../lib/roofline';
+import { kernelRooflinePoints } from '../kernels';
 import { useAppStore } from '../store/useAppStore';
 import { WORKLOADS } from '../data/workloads';
 import type { AiPoint } from './ConvolutionCalc';
@@ -34,6 +35,7 @@ export function RooflineChart({ cardIds, aiPoints = [], precision = 'fp32', onPr
   const specs = cardIds.map((id) => GPU_MAP[id]).filter(Boolean);
   const { workload } = useAppStore();
   const activeWl = WORKLOADS[workload];
+  const staticPoints = kernelRooflinePoints(precision);
 
   const data = X_POINTS.map((ai) => {
     const row: Record<string, number> = { ai };
@@ -90,7 +92,7 @@ export function RooflineChart({ cardIds, aiPoints = [], precision = 'fp32', onPr
               />
             ))}
             {/* Workload markers: stagger label offsets so adjacent points don't overlap */}
-            {WORKLOAD_POINTS.map((wp, i) => (
+            {staticPoints.map((wp, i) => (
               <ReferenceLine
                 key={wp.label}
                 x={wp.intensity}

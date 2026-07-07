@@ -19,11 +19,3 @@ export interface WorkloadPoint {
   label: string;
   intensity: number; // FLOP/byte
 }
-
-export const WORKLOAD_POINTS: WorkloadPoint[] = [
-  { label: '2D Stencil', intensity: 0.5 },
-  { label: 'SpMV', intensity: 0.25 },
-  { label: 'FFT', intensity: 5 },
-  { label: 'Molecular Dynamics', intensity: 20 },
-  { label: 'Dense GEMM', intensity: 200 },
-];
