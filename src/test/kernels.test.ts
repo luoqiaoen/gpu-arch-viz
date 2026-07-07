@@ -67,4 +67,16 @@ describe('kernel registry', () => {
     expect(kernelRooflinePoints('fp16').map((p) => p.label)).toEqual(['SAXPY', 'Reduction']);
     expect(kernelRooflinePoints('int8')).toEqual([]);
   });
+
+  it('every static roofline dot lies within the chart X domain for every supported precision', () => {
+    // Must match the XAxis domain in src/learn/RooflineChart.tsx
+    const X_MIN = 0.05;
+    const X_MAX = 1000;
+    for (const prec of ['fp64', 'fp32', 'fp16', 'int8'] as const) {
+      for (const pt of kernelRooflinePoints(prec)) {
+        expect(pt.intensity, `${pt.label} @ ${prec}`).toBeGreaterThanOrEqual(X_MIN);
+        expect(pt.intensity).toBeLessThanOrEqual(X_MAX);
+      }
+    }
+  });
 });
