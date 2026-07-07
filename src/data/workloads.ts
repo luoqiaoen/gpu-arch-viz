@@ -33,6 +33,8 @@ function boundAI(ref: KernelBinding): number {
 
 const FP64_SIM_REF: KernelBinding = { kernelId: 'stencil', presetId: 'stencil-2d', precision: 'fp64', cacheModel: 'tiled' };
 const FP32_IMAGING_REF: KernelBinding = { kernelId: 'conv2d', presetId: 'k3', precision: 'fp32', cacheModel: 'tiled' };
+const FP16_INFERENCE_REF: KernelBinding = { kernelId: 'attention', presetId: 'attn-4k', precision: 'fp16', cacheModel: 'naive' };
+const MATMUL_TRAINING_REF: KernelBinding = { kernelId: 'gemm', presetId: 'gemm-4096', precision: 'fp16', cacheModel: 'tiled' };
 
 export const WORKLOADS: Record<WorkloadId, Workload> = {
   'fp64-sim': {
@@ -59,21 +61,21 @@ export const WORKLOADS: Record<WorkloadId, Workload> = {
     id: 'fp16-inference',
     label: 'FP16/BF16 AI Inference',
     description:
-      'Transformer inference. Matrix-heavy: Tensor Cores (NVIDIA) and MFMA (AMD) are both engaged. Memory-bound at small batch. AI is an estimate until the GEMM/attention kernel models land (v1.5).',
+      'Transformer inference. Matrix-heavy: Tensor Cores (NVIDIA) and MFMA (AMD) are both engaged. Memory-bound at small batch. Modeled as naive (unfused) attention — flash attention is the tiled cache model.',
     activeBlocks: ['compute-cluster', 'tensor', 'memCtrl', 'hbm', 'gddr', 'l2'],
     dominantPrecision: 'fp16',
-    arithmeticIntensity: 100,
-    aiPlaceholder: true,
+    arithmeticIntensity: boundAI(FP16_INFERENCE_REF),
+    kernelRef: FP16_INFERENCE_REF,
   },
   'matmul-training': {
     id: 'matmul-training',
     label: 'Dense MatMul Training',
     description:
-      'Large GEMM (transformer training). Highest arithmetic intensity; fully utilizes Tensor Cores / MFMA units. Compute-bound. AI is an estimate until the GEMM/attention kernel models land (v1.5).',
+      'Large GEMM (transformer training). Highest arithmetic intensity; fully utilizes Tensor Cores / MFMA units. Compute-bound.',
     activeBlocks: ['compute-cluster', 'tensor', 'l2'],
     dominantPrecision: 'fp16',
-    arithmeticIntensity: 300,
-    aiPlaceholder: true,
+    arithmeticIntensity: boundAI(MATMUL_TRAINING_REF),
+    kernelRef: MATMUL_TRAINING_REF,
   },
 };
 

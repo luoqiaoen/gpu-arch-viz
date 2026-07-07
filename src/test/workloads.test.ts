@@ -52,10 +52,23 @@ describe('workloads', () => {
     );
   });
 
-  it('the two AI workloads are flagged as placeholders until v1.5', () => {
-    expect(WORKLOADS['fp16-inference'].aiPlaceholder).toBe(true);
-    expect(WORKLOADS['matmul-training'].aiPlaceholder).toBe(true);
-    expect(WORKLOADS['fp64-sim'].aiPlaceholder).toBeUndefined();
-    expect(WORKLOADS['fp32-imaging'].aiPlaceholder).toBeUndefined();
+  it('no workload carries a placeholder AI anymore (v1.5 complete)', () => {
+    for (const wl of Object.values(WORKLOADS)) {
+      expect(wl.aiPlaceholder).toBeUndefined();
+      expect(wl.kernelRef).toBeDefined();
+    }
+  });
+
+  it('matmul-training AI derives from GEMM 4096³ fp16 tiled (≈1365.33)', () => {
+    expect(WORKLOADS['matmul-training'].arithmeticIntensity).toBeCloseTo(1365.33, 1);
+    expect(WORKLOADS['matmul-training'].arithmeticIntensity).toBe(
+      kernelAI(KERNELS.gemm, { M: 4096, N: 4096, K: 4096 }, 'fp16', 'tiled'),
+    );
+  });
+
+  it('fp16-inference AI derives from naive attention @4k (≈62.06)', () => {
+    expect(WORKLOADS['fp16-inference'].arithmeticIntensity).toBeCloseTo(62.06, 1);
+    expect(WORKLOADS['fp16-inference'].kernelRef?.kernelId).toBe('attention');
+    expect(WORKLOADS['fp16-inference'].kernelRef?.cacheModel).toBe('naive');
   });
 });

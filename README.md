@@ -30,10 +30,8 @@ npx tsc --noEmit   # type-check
 |----------|--------------------|---------------------|-------------------|
 | FP64 Scientific Sim | FP64 | 0.625 FLOP/byte (2D FP64 stencil, tiled) | Memory bandwidth |
 | FP32 Image Processing | FP32 | 2.25 FLOP/byte (3×3 conv @1080p, tiled) | Memory bandwidth |
-| FP16/BF16 AI Inference | FP16 | ~100 FLOP/byte † | Compute (Tensor/MFMA) |
-| Dense MatMul Training | FP16 | ~300 FLOP/byte † | Compute (Tensor/MFMA) |
-
-† Estimate — becomes kernel-derived when the GEMM/attention models land (v1.5).
+| FP16/BF16 AI Inference | FP16 | 62 FLOP/byte (naive attention, S=4096, d=128) | Memory bandwidth on high-ridge cards |
+| Dense MatMul Training | FP16 | 1365 FLOP/byte (GEMM 4096³, tiled) | Compute (Tensor/MFMA) |
 
 **Compare table** — Side-by-side spec sheet with:
 - FP64 / FP32 / FP16 throughput (TFLOPS)
@@ -48,7 +46,7 @@ npx tsc --noEmit   # type-check
 
 | Section | What it teaches |
 |---------|----------------|
-| Roofline model | Per-GPU compute/bandwidth ceilings on a log-log chart; FP32/FP16/INT8/FP64 ceiling toggle; convolution op dots auto-placed on each roofline curve; static kernel dots (2D/3D stencil, SpMV, SAXPY, reduction) computed from the kernel models and filtered by the active precision |
+| Roofline model | Per-GPU compute/bandwidth ceilings on a log-log chart; FP32/FP16/INT8/FP64 ceiling toggle; convolution op dots auto-placed on each roofline curve; static kernel dots (2D/3D stencil, SpMV, SAXPY, reduction, GEMM, attention) computed from the kernel models and filtered by the active precision |
 | Convolution calculator | Arithmetic intensity for grayscale K×K convolution (3×3 → 15×15); tiled vs naive cache modes; separable decomposition (K×K → K×1+1×K); live dense vs separable AI in legend; per-GPU throughput table in MP/s; expandable "Show math" panel with formulas and worked numbers |
 | Tiling depth & halo overhead | Visualizes how tile size T affects AI: a T×T output tile loads a (T+K-1)² input patch; charts show AI vs T converging to K²/bpe asymptote, and halo waste % vs T; reference table at T=8/16/32 |
 | Floating-point formats | Stacked bit-field bars for FP64 → INT8; sign / exponent / mantissa breakdown |
