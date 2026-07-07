@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { WORKLOADS, computeUtilization, isBlockActive, type WorkloadId } from '../data/workloads';
 import { GPU_MAP } from '../data/gpus';
+import { KERNELS, kernelAI } from '../kernels';
 
 describe('workloads', () => {
   it('defines all 4 workloads', () => {
@@ -33,5 +34,28 @@ describe('workloads', () => {
     for (const wl of Object.values(WORKLOADS)) {
       expect(wl.arithmeticIntensity).toBeGreaterThan(0);
     }
+  });
+
+  it('fp64-sim AI derives from the 2D FP64 stencil preset (0.625, was hardcoded 2)', () => {
+    expect(WORKLOADS['fp64-sim'].kernelRef?.kernelId).toBe('stencil');
+    expect(WORKLOADS['fp64-sim'].arithmeticIntensity).toBeCloseTo(0.625, 10);
+  });
+
+  it('fp32-imaging AI derives from the 3×3 conv preset (≈2.25, was hardcoded 1)', () => {
+    expect(WORKLOADS['fp32-imaging'].kernelRef?.kernelId).toBe('conv2d');
+    expect(WORKLOADS['fp32-imaging'].arithmeticIntensity).toBeCloseTo(2.25, 2);
+  });
+
+  it('folded AI equals calling the kernel engine directly', () => {
+    expect(WORKLOADS['fp64-sim'].arithmeticIntensity).toBe(
+      kernelAI(KERNELS.stencil, { N: 4096, dims: 2 }, 'fp64', 'tiled'),
+    );
+  });
+
+  it('the two AI workloads are flagged as placeholders until v1.5', () => {
+    expect(WORKLOADS['fp16-inference'].aiPlaceholder).toBe(true);
+    expect(WORKLOADS['matmul-training'].aiPlaceholder).toBe(true);
+    expect(WORKLOADS['fp64-sim'].aiPlaceholder).toBeUndefined();
+    expect(WORKLOADS['fp32-imaging'].aiPlaceholder).toBeUndefined();
   });
 });
