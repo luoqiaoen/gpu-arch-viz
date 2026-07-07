@@ -28,10 +28,12 @@ npx tsc --noEmit   # type-check
 
 | Workload | Dominant precision | Arithmetic intensity | Typical bottleneck |
 |----------|--------------------|---------------------|-------------------|
-| FP64 Scientific Sim | FP64 | ~2 FLOP/byte | Memory bandwidth |
-| FP32 Image Processing | FP32 | ~1 FLOP/byte | Memory bandwidth |
-| FP16/BF16 AI Inference | FP16 | ~100 FLOP/byte | Compute (Tensor/MFMA) |
-| Dense MatMul Training | FP16 | ~300 FLOP/byte | Compute (Tensor/MFMA) |
+| FP64 Scientific Sim | FP64 | 0.625 FLOP/byte (2D FP64 stencil, tiled) | Memory bandwidth |
+| FP32 Image Processing | FP32 | 2.25 FLOP/byte (3×3 conv @1080p, tiled) | Memory bandwidth |
+| FP16/BF16 AI Inference | FP16 | ~100 FLOP/byte † | Compute (Tensor/MFMA) |
+| Dense MatMul Training | FP16 | ~300 FLOP/byte † | Compute (Tensor/MFMA) |
+
+† Estimate — becomes kernel-derived when the GEMM/attention models land (v1.5).
 
 **Compare table** — Side-by-side spec sheet with:
 - FP64 / FP32 / FP16 throughput (TFLOPS)
@@ -46,7 +48,7 @@ npx tsc --noEmit   # type-check
 
 | Section | What it teaches |
 |---------|----------------|
-| Roofline model | Per-GPU compute/bandwidth ceilings on a log-log chart; FP32/FP16/INT8/FP64 ceiling toggle; convolution op dots auto-placed on each roofline curve |
+| Roofline model | Per-GPU compute/bandwidth ceilings on a log-log chart; FP32/FP16/INT8/FP64 ceiling toggle; convolution op dots auto-placed on each roofline curve; static kernel dots (2D/3D stencil, SpMV, SAXPY, reduction) computed from the kernel models and filtered by the active precision |
 | Convolution calculator | Arithmetic intensity for grayscale K×K convolution (3×3 → 15×15); tiled vs naive cache modes; separable decomposition (K×K → K×1+1×K); live dense vs separable AI in legend; per-GPU throughput table in MP/s; expandable "Show math" panel with formulas and worked numbers |
 | Tiling depth & halo overhead | Visualizes how tile size T affects AI: a T×T output tile loads a (T+K-1)² input patch; charts show AI vs T converging to K²/bpe asymptote, and halo waste % vs T; reference table at T=8/16/32 |
 | Floating-point formats | Stacked bit-field bars for FP64 → INT8; sign / exponent / mantissa breakdown |
@@ -127,6 +129,22 @@ const BY_ARCH: Record<string, MemRung[]> = {
 `bwNumGBps: null` for per-SM/CU levels (registers, shared memory) — these aren't comparable to per-chip bandwidths and are excluded from the bar chart.
 
 Finally, **update the test** in `src/test/gpus.test.ts` to include the new GPU id in the card list.
+
+---
+
+## Adding a kernel
+
+Kernel models live in **`src/kernels/`**. Create `src/kernels/mykernel.ts` exporting a `KernelModel`:
+
+- `flops(p)` / `bytes(p, precision, cacheModel)` — pure formulas; 1 FMA = 2 FLOPs; `tiled` = ideal
+  on-chip reuse, `naive` = zero reuse. `bytes` returns `{ dramBytes }`.
+- `workItems(p)` — total parallel work items (feeds `blocksFor`).
+- `paramSpecs` — every parameter with min/max/step/default/scale (the future Kernel Lab renders these).
+- `presets` — at least one; set `rooflineDot: true` to place it on the Learn-view roofline.
+
+Register it in `src/kernels/index.ts` (`KERNEL_LIST`), then add a test file with ≥2 hand-computed
+FLOPs/bytes cases (see `src/test/stencil.test.ts` for the pattern). `src/test/kernels.test.ts`
+validates registry invariants automatically.
 
 ---
 
