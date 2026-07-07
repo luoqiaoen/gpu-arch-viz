@@ -8,7 +8,7 @@ import type { AiPoint } from './ConvolutionCalc';
 
 export type RooflinePrec = 'fp32' | 'fp16' | 'int8' | 'fp64';
 
-const X_POINTS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+const X_POINTS = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
 const CEIL_OPTIONS: { key: RooflinePrec; label: string }[] = [
   { key: 'fp32', label: 'FP32' },
@@ -76,7 +76,7 @@ export function RooflineChart({ cardIds, aiPoints = [], precision = 'fp32', onPr
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 24, right: 20, bottom: 20, left: 10 }}>
             <XAxis
-              dataKey="ai" scale="log" type="number" domain={[0.05, 1000]}
+              dataKey="ai" scale="log" type="number" domain={[0.05, 5000]}
               tick={{ fill: '#8b949e', fontSize: 9, fontFamily: 'monospace' }}
               label={{ value: 'Arithmetic Intensity (FLOP/byte)', fill: '#8b949e', fontSize: 10, position: 'insideBottom', offset: -10 }}
             />

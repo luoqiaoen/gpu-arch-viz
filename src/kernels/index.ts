@@ -1,13 +1,15 @@
 // src/kernels/index.ts
 import type { WorkloadPoint } from '../lib/roofline';
+import { attention } from './attention';
 import { conv2d } from './conv2d';
 import { elementwise } from './elementwise';
+import { gemm } from './gemm';
 import { reduction } from './reduction';
 import { spmv } from './spmv';
 import { stencil } from './stencil';
 import type { CacheModel, KernelModel, Params, Precision } from './types';
 
-export const KERNEL_LIST: KernelModel[] = [conv2d, stencil, spmv, elementwise, reduction];
+export const KERNEL_LIST: KernelModel[] = [conv2d, stencil, spmv, elementwise, reduction, gemm, attention];
 
 export const KERNELS: Record<string, KernelModel> = Object.fromEntries(
   KERNEL_LIST.map((k) => [k.id, k]),

@@ -4,7 +4,9 @@ import { KERNELS, KERNEL_LIST, blocksFor, kernelAI, kernelRooflinePoints } from 
 
 describe('kernel registry', () => {
   it('registers exactly the five v1 kernels with unique ids', () => {
-    expect(KERNEL_LIST.map((k) => k.id).sort()).toEqual(['conv2d', 'elementwise', 'reduction', 'spmv', 'stencil']);
+    expect(KERNEL_LIST.map((k) => k.id).sort()).toEqual(
+      ['attention', 'conv2d', 'elementwise', 'gemm', 'reduction', 'spmv', 'stencil'],
+    );
     expect(Object.keys(KERNELS).length).toBe(KERNEL_LIST.length);
   });
 
@@ -56,22 +58,27 @@ describe('kernel registry', () => {
     expect(blocksFor(KERNELS.spmv, { N: 1000, density: 0.01 }, 256)).toBe(4); // ceil(1000/256)
   });
 
-  it('kernelRooflinePoints(fp64) yields the five static dots with computed intensities', () => {
+  it('kernelRooflinePoints(fp64) yields the six static dots with computed intensities', () => {
     const pts = kernelRooflinePoints('fp64');
-    expect(pts.map((p) => p.label)).toEqual(['2D Stencil', '3D Stencil', 'SpMV', 'SAXPY', 'Reduction']);
+    expect(pts.map((p) => p.label)).toEqual(['2D Stencil', '3D Stencil', 'SpMV', 'SAXPY', 'Reduction', 'GEMM 4096³']);
     expect(pts[0].intensity).toBeCloseTo(0.625, 10);
     expect(pts[1].intensity).toBeCloseTo(0.875, 10);
+    expect(pts[5].intensity).toBeCloseTo((2 * 4096) / 24, 2); // 341.33
   });
 
-  it('kernelRooflinePoints filters by supported precision: fp16 → SAXPY + Reduction, int8 → none', () => {
-    expect(kernelRooflinePoints('fp16').map((p) => p.label)).toEqual(['SAXPY', 'Reduction']);
-    expect(kernelRooflinePoints('int8')).toEqual([]);
+  it('kernelRooflinePoints filters by precision: fp16 gains GEMM + Attn, int8 is GEMM-only', () => {
+    const fp16 = kernelRooflinePoints('fp16');
+    expect(fp16.map((p) => p.label)).toEqual(['SAXPY', 'Reduction', 'GEMM 4096³', 'Attn 4k']);
+    expect(fp16[3].intensity).toBe(2048); // flash S/bpe
+    const int8 = kernelRooflinePoints('int8');
+    expect(int8.map((p) => p.label)).toEqual(['GEMM 4096³']);
+    expect(int8[0].intensity).toBeCloseTo((2 * 4096) / 3, 2); // 2730.67
   });
 
   it('every static roofline dot lies within the chart X domain for every supported precision', () => {
     // Must match the XAxis domain in src/learn/RooflineChart.tsx
     const X_MIN = 0.05;
-    const X_MAX = 1000;
+    const X_MAX = 5000;
     for (const prec of ['fp64', 'fp32', 'fp16', 'int8'] as const) {
       for (const pt of kernelRooflinePoints(prec)) {
         expect(pt.intensity, `${pt.label} @ ${prec}`).toBeGreaterThanOrEqual(X_MIN);
