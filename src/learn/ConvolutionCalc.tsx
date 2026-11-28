@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { GPU_MAP, type GpuSpec } from '../data/gpus';
 import {
   CONV_OPS, convAI, convFlops, convBytesTiled, convBytesNaive,
-  convSeparableFlops, convSeparableBytesTiled, convSeparableAI,
+  convSeparableAI,
   type ConvPrecision, type ConvOp,
 } from '../lib/convolutionAI';
 import { achievableThroughput } from '../lib/roofline';
